@@ -15,7 +15,7 @@ Keeping an existing customer costs far less than winning a new one. ChurnGuard t
 - **Batch CSV scoring** — upload a whole customer list. The riskiest accounts come first
 - **One-click examples** — high-risk, watch-list plus loyal customers ready to try
 - **Prediction history** — every score is saved to SQLite with a CSV export for follow-up calls
-- **Polished interface** — responsive aurora-glass dashboard that works on phone plus desktop
+- **Polished interface** — light lavender retention dashboard with a radar hero panel, icon stat cards, dark mode toggle plus a matching shield favicon. Fully responsive on phone plus desktop
 
 ## How it works
 
@@ -63,6 +63,8 @@ Then open http://127.0.0.1:5000 in your browser. Click the **high-risk example**
 customer-churn-predictor/
 ├── app.py               # Flask routes plus SQLite prediction history
 ├── churn_engine.py      # Dataset, training, prediction plus explanations
+├── static/
+│   └── favicon.svg      # Shield logo plus browser favicon
 ├── templates/
 │   └── index.html       # Single-page dashboard
 ├── tests/
