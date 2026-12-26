@@ -1,121 +1,310 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ChurnGuard — Customer Churn Predictor</title>
+<meta name="description" content="ChurnGuard scores how likely a customer is to cancel, explains the warning signs in plain language plus ranks a whole customer list for retention calls.">
+<link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
 <style>
   :root{
-    --bg:#070b18; --card:rgba(255,255,255,.055); --line:rgba(255,255,255,.11);
-    --text:#eef2ff; --muted:#9aa7c7; --accent:#38e1c6; --violet:#8b7cff;
-    --amber:#ffb454; --red:#ff6473; --green:#3ddc97; --radius:20px;
+    --bg:#f7f5fc; --bg-soft:#efeafd; --card:#ffffff; --ink:#221640; --muted:#6b6390;
+    --line:#e3dcf5; --violet:#7c3aed; --violet-dark:#6d28d9; --coral:#f43f5e;
+    --amber:#d97706; --amber-soft:#fef3c7; --red:#e11d48; --red-soft:#ffe4e6;
+    --green:#059669; --green-soft:#d1fae5;
+    --radius:20px; --shadow:0 16px 40px rgba(76,29,149,.12); --shadow-sm:0 6px 18px rgba(76,29,149,.08);
+    --grad:linear-gradient(120deg,#7c3aed,#c026d3 52%,#fb7185);
+  }
+  [data-theme="dark"]{
+    --bg:#120b24; --bg-soft:#1d1438; --card:#1a1230; --ink:#f1edfd; --muted:#aca3cf;
+    --line:#2e2160; --amber-soft:#3a2a08; --red-soft:#3d1220; --green-soft:#07332a;
+    --shadow:0 16px 40px rgba(0,0,0,.42); --shadow-sm:0 6px 18px rgba(0,0,0,.34);
   }
   *{box-sizing:border-box;margin:0;padding:0}
-  body{font-family:"Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;
-    background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
-  .aurora{position:fixed;inset:0;z-index:-1;overflow:hidden;background:
-    radial-gradient(900px 500px at 85% -10%,rgba(139,124,255,.28),transparent 60%),
-    radial-gradient(800px 480px at -10% 25%,rgba(56,225,198,.20),transparent 60%),
-    radial-gradient(700px 500px at 55% 110%,rgba(255,100,115,.14),transparent 60%),var(--bg)}
-  .wrap{max-width:1180px;margin:0 auto;padding:34px 20px 60px}
-  header{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;justify-content:space-between;margin-bottom:24px}
-  .brand{display:flex;gap:16px;align-items:center}
-  .logo{width:58px;height:58px;border-radius:17px;display:grid;place-items:center;font-size:27px;
-    background:linear-gradient(135deg,var(--accent),var(--violet));box-shadow:0 12px 34px rgba(56,225,198,.35)}
-  h1{font-size:clamp(28px,4.4vw,42px);letter-spacing:-.02em}
-  h1 span{background:linear-gradient(90deg,var(--accent),var(--violet));
-    -webkit-background-clip:text;background-clip:text;color:transparent}
-  .tag{color:var(--muted);margin-top:4px;max-width:560px;line-height:1.5}
-  .pill{border:1px solid var(--line);background:var(--card);border-radius:999px;
-    padding:9px 15px;color:var(--muted);font-size:13px;backdrop-filter:blur(10px)}
-  .pill b{color:var(--accent)}
-  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(158px,1fr));gap:14px;margin-bottom:18px}
-  .stat,.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
-    backdrop-filter:blur(14px);box-shadow:0 18px 44px rgba(0,0,0,.28)}
-  .stat{padding:17px 19px}
-  .stat small{color:var(--muted);text-transform:uppercase;letter-spacing:.09em;font-size:11px}
-  .stat strong{display:block;font-size:29px;margin-top:5px}
-  .stat em{font-style:normal;color:var(--muted);font-size:13px}
-  .grid{display:grid;grid-template-columns:1.12fr .88fr;gap:18px;align-items:start}
-  @media(max-width:900px){.grid{grid-template-columns:1fr}}
-  .card{padding:24px}
-  .card h2{font-size:19px;margin-bottom:5px}
-  .card p.sub{color:var(--muted);font-size:14px;line-height:1.55;margin-bottom:18px}
+  html{scroll-behavior:smooth}
+  body{font-family:"Segoe UI",system-ui,-apple-system,sans-serif;color:var(--ink);min-height:100vh;
+    background:
+      radial-gradient(720px 380px at 6% -60px,rgba(124,58,237,.15),transparent 65%),
+      radial-gradient(760px 420px at 96% -40px,rgba(251,113,133,.15),transparent 65%),
+      radial-gradient(560px 360px at 50% 108%,rgba(192,38,211,.10),transparent 65%),
+      var(--bg);
+    transition:background .3s,color .3s}
+  .wrap{max-width:1140px;margin:0 auto;padding:0 18px}
+
+  .topbar{position:sticky;top:0;z-index:40;backdrop-filter:blur(14px);
+    background:color-mix(in srgb,var(--bg) 78%,transparent);border-bottom:1px solid var(--line)}
+  .topbar-in{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 0}
+  .brand{display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--ink)}
+  .brand img{width:42px;height:42px;border-radius:12px;box-shadow:var(--shadow-sm)}
+  .brand b{font-size:17px;letter-spacing:-.2px;display:block;line-height:1.15}
+  .brand span{font-size:12px;color:var(--muted);font-weight:600}
+  .top-actions{display:flex;align-items:center;gap:10px}
+  .chip-tech{font-size:12px;font-weight:700;letter-spacing:.4px;color:var(--violet-dark);
+    background:var(--bg-soft);border:1px solid var(--line);padding:7px 12px;border-radius:999px;white-space:nowrap}
+  [data-theme="dark"] .chip-tech{color:#c4b5fd}
+  .theme-btn{width:40px;height:40px;border-radius:12px;cursor:pointer;border:1px solid var(--line);
+    background:var(--card);color:var(--ink);display:grid;place-items:center;transition:transform .15s,border-color .15s}
+  .theme-btn:hover{transform:translateY(-1px);border-color:var(--violet)}
+  .theme-btn svg{width:19px;height:19px}
+  .theme-btn .sun{display:none}
+  [data-theme="dark"] .theme-btn .sun{display:block}
+  [data-theme="dark"] .theme-btn .moon{display:none}
+
+  .hero{display:grid;grid-template-columns:1.02fr .98fr;gap:34px;align-items:center;padding:42px 0 28px}
+  .eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:800;
+    letter-spacing:1.1px;text-transform:uppercase;color:var(--violet-dark);
+    background:var(--bg-soft);border:1px solid var(--line);padding:7px 13px;border-radius:999px}
+  [data-theme="dark"] .eyebrow{color:#c4b5fd}
+  .eyebrow i{width:7px;height:7px;border-radius:50%;background:var(--coral)}
+  h1{font-size:clamp(32px,4.6vw,50px);line-height:1.08;letter-spacing:-1px;font-weight:850;margin:18px 0 14px}
+  h1 .grad{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .lead{color:var(--muted);font-size:17px;line-height:1.65;max-width:530px}
+  .hero-cta{display:flex;gap:12px;flex-wrap:wrap;margin-top:24px}
+  .trust{display:flex;gap:8px;flex-wrap:wrap;margin-top:20px}
+  .trust span{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--muted);
+    background:var(--card);border:1px solid var(--line);padding:7px 12px;border-radius:999px}
+  .trust svg{width:14px;height:14px;color:var(--violet);flex:none}
+
+  .btn{border:none;border-radius:13px;padding:13px 24px;font-size:15px;font-weight:750;cursor:pointer;
+    font-family:inherit;display:inline-flex;align-items:center;justify-content:center;gap:8px;
+    transition:transform .15s,box-shadow .15s,opacity .15s;text-decoration:none}
+  .btn svg{width:18px;height:18px;flex:none}
+  .btn-primary{background:var(--grad);color:#fff;box-shadow:0 10px 24px rgba(192,38,211,.30)}
+  .btn-primary:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 14px 30px rgba(192,38,211,.38)}
+  .btn-ghost{background:var(--bg-soft);color:var(--ink);border:1px solid var(--line)}
+  .btn-ghost:hover{border-color:var(--violet);transform:translateY(-1px)}
+  .btn:disabled{opacity:.55;cursor:wait;transform:none;box-shadow:none}
+  .btn-block{width:100%}
+
+  /* Retention radar panel */
+  .radar-card{position:relative;border-radius:26px;overflow:hidden;box-shadow:var(--shadow);
+    background:linear-gradient(150deg,#2e1065,#4c1d95 52%,#831843);color:#fff;padding:22px;min-height:352px}
+  .radar-card::before{content:"";position:absolute;inset:0;
+    background:
+      radial-gradient(340px 200px at 16% 6%,rgba(196,181,253,.34),transparent 65%),
+      radial-gradient(360px 220px at 94% 98%,rgba(251,113,133,.36),transparent 65%)}
+  .radar-head{position:relative;display:flex;justify-content:space-between;align-items:center;gap:10px}
+  .radar-head b{font-size:14px;letter-spacing:.3px}
+  .radar-head span{font-size:11px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;
+    background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.28);padding:5px 10px;border-radius:999px}
+  .radar-head span i{display:inline-block;width:7px;height:7px;border-radius:50%;background:#fda4af;margin-right:6px}
+  .radar-stage{position:relative;margin-top:16px;border-radius:18px;padding:18px 16px 14px;
+    background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16)}
+  .cust{display:flex;align-items:center;gap:12px;background:rgba(255,255,255,.09);
+    border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:11px 13px;margin-bottom:10px;
+    transition:transform .18s}
+  .cust:hover{transform:translateX(4px)}
+  .cust:last-of-type{margin-bottom:4px}
+  .avatar{width:38px;height:38px;border-radius:12px;flex:none;display:grid;place-items:center;
+    font-weight:850;font-size:13px;color:#fff}
+  .av-high{background:linear-gradient(135deg,#f43f5e,#fb7185)}
+  .av-med{background:linear-gradient(135deg,#d97706,#f59e0b)}
+  .av-low{background:linear-gradient(135deg,#059669,#34d399)}
+  .cust .who{flex:1;min-width:0}
+  .cust .who b{display:block;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .cust .who small{color:rgba(255,255,255,.72);font-size:12px;font-weight:600}
+  .cust .score{text-align:right;flex:none}
+  .cust .score b{font-size:16px;display:block}
+  .cust .score small{font-size:10.5px;font-weight:850;letter-spacing:.7px;text-transform:uppercase}
+  .s-high{color:#fda4af}.s-med{color:#fcd34d}.s-low{color:#6ee7b7}
+  .radar-foot{position:relative;display:flex;justify-content:space-between;gap:10px;margin-top:14px;
+    font-size:12.5px;font-weight:700;color:rgba(255,255,255,.88)}
+  .radar-foot b{color:#fda4af}
+
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;padding:6px 0 26px}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+    padding:18px;box-shadow:var(--shadow-sm);display:flex;gap:14px;align-items:center;
+    transition:transform .16s,box-shadow .16s}
+  .stat:hover{transform:translateY(-3px);box-shadow:var(--shadow)}
+  .stat .ic{width:46px;height:46px;border-radius:14px;flex:none;display:grid;place-items:center;color:#fff}
+  .stat .ic svg{width:22px;height:22px}
+  .ic-violet{background:linear-gradient(135deg,#7c3aed,#a78bfa)}
+  .ic-coral{background:linear-gradient(135deg,#f43f5e,#fb7185)}
+  .ic-fuchsia{background:linear-gradient(135deg,#c026d3,#e879f9)}
+  .ic-green{background:linear-gradient(135deg,#059669,#34d399)}
+  .stat small{display:block;color:var(--muted);font-size:11px;font-weight:800;letter-spacing:.8px;text-transform:uppercase}
+  .stat strong{display:block;font-size:24px;letter-spacing:-.5px;line-height:1.2}
+  .stat em{font-style:normal;color:var(--muted);font-size:12.5px;font-weight:600}
+
+  .grid{display:grid;grid-template-columns:1.12fr .88fr;gap:18px;align-items:stretch}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:18px;align-items:start}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:24px;
+    padding:24px;box-shadow:var(--shadow-sm)}
+  .card h2{font-size:19px;letter-spacing:-.3px;display:flex;align-items:center;gap:10px}
+  .card h2 .hic{width:34px;height:34px;border-radius:11px;flex:none;display:grid;place-items:center;
+    background:var(--bg-soft);color:var(--violet)}
+  .card h2 .hic svg{width:18px;height:18px}
+  .card p.sub{color:var(--muted);font-size:14px;line-height:1.55;margin:8px 0 18px}
+
   .samples{display:flex;flex-wrap:wrap;gap:9px;margin-bottom:19px}
-  button{cursor:pointer;border:0;font:inherit}
-  .chip{background:rgba(255,255,255,.07);color:var(--text);border:1px solid var(--line);
-    padding:9px 14px;border-radius:999px;font-size:13.5px;transition:.18s}
-  .chip:hover{border-color:var(--accent);transform:translateY(-1px)}
-  .fields{display:grid;grid-template-columns:1fr 1fr;gap:15px 17px}
-  @media(max-width:560px){.fields{grid-template-columns:1fr}}
-  label{font-size:13px;color:var(--muted);display:block}
-  label .val{color:var(--accent);font-weight:700;float:right}
-  input[type=range]{width:100%;accent-color:var(--accent);margin-top:9px}
-  select{width:100%;margin-top:8px;background:#121a33;color:var(--text);
-    border:1px solid var(--line);border-radius:12px;padding:11px 12px;font:inherit;font-size:14.5px}
-  .cta{width:100%;margin-top:21px;padding:15px;border-radius:15px;font-weight:750;font-size:16px;color:#04121a;
-    background:linear-gradient(90deg,var(--accent),#7cf0ff);box-shadow:0 14px 32px rgba(56,225,198,.30);transition:.18s}
-  .cta:hover{transform:translateY(-2px)} .cta:disabled{opacity:.55;transform:none}
+  .chip{background:var(--bg-soft);color:var(--ink);border:1px solid var(--line);cursor:pointer;
+    padding:9px 14px;border-radius:999px;font-size:13.5px;font-weight:700;font-family:inherit;transition:.18s}
+  .chip:hover{border-color:var(--violet);transform:translateY(-1px)}
+  .fields{display:grid;grid-template-columns:1fr 1fr;gap:16px 18px}
+  label{font-size:13px;color:var(--muted);font-weight:700;display:block}
+  label .val{color:var(--violet-dark);font-weight:850;float:right;background:var(--bg-soft);
+    border:1px solid var(--line);border-radius:999px;padding:1px 9px;font-size:12px}
+  [data-theme="dark"] label .val{color:#c4b5fd}
+  input[type=range]{width:100%;accent-color:var(--violet);margin-top:11px;cursor:pointer}
+  select{width:100%;margin-top:8px;background:var(--bg);color:var(--ink);
+    border:1px solid var(--line);border-radius:12px;padding:11px 12px;font:inherit;font-size:14.5px;font-weight:600}
+  select:focus{outline:2px solid var(--violet);outline-offset:1px}
+  .cta{margin-top:21px}
+
   .gauge-box{text-align:center;padding:4px 0 2px}
-  .gauge-num{font-size:56px;font-weight:800;letter-spacing:-.03em;margin-top:-88px}
-  .risk-label{font-weight:800;letter-spacing:.13em;text-transform:uppercase;font-size:13px;margin-top:3px}
-  .action{margin:17px auto 4px;max-width:390px;background:rgba(255,255,255,.06);
-    border:1px solid var(--line);border-radius:14px;padding:13px 16px;line-height:1.55;font-size:14.5px}
+  .gauge-num{font-size:56px;font-weight:850;letter-spacing:-2px;margin-top:-88px;line-height:1.1}
+  .risk-label{font-weight:850;letter-spacing:.13em;text-transform:uppercase;font-size:13px;margin-top:3px}
+  .action{margin:17px auto 4px;max-width:400px;background:var(--bg-soft);
+    border:1px solid var(--line);border-radius:14px;padding:13px 16px;line-height:1.55;font-size:14.5px;text-align:left}
+  .action b{color:var(--violet-dark)}
+  [data-theme="dark"] .action b{color:#c4b5fd}
   .drivers{margin-top:17px;display:grid;gap:9px;text-align:left}
-  .driver{display:flex;gap:11px;background:rgba(255,255,255,.045);border:1px solid var(--line);
-    border-radius:13px;padding:11px 14px;font-size:14px;line-height:1.45}
-  .dot{width:10px;height:10px;border-radius:50%;margin-top:6px;flex:none}
+  .driver{display:flex;gap:11px;background:var(--bg);border:1px solid var(--line);
+    border-radius:13px;padding:11px 14px;font-size:14px;line-height:1.45;align-items:flex-start}
+  .driver .dic{width:24px;height:24px;border-radius:50%;flex:none;display:grid;place-items:center;
+    font-size:12px;font-weight:900;color:#fff;margin-top:1px}
   .driver span{color:var(--muted)}
-  .empty{color:var(--muted);text-align:center;padding:34px 10px;line-height:1.65}
-  .bars{display:grid;gap:11px;margin-top:5px}
+  .empty{color:var(--muted);text-align:center;padding:30px 10px;line-height:1.65}
+  .empty svg{width:150px;height:auto;display:block;margin:0 auto 14px;opacity:.9}
+
+  .bars{display:grid;gap:13px;margin-top:5px}
   .bar-row{font-size:13.5px}
-  .bar-row .top{display:flex;justify-content:space-between;color:var(--muted);margin-bottom:5px}
-  .bar-row .top b{color:var(--text)}
-  .track{height:9px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden}
-  .fill{height:100%;border-radius:99px;background:linear-gradient(90deg,var(--violet),var(--accent));transition:width .7s ease}
+  .bar-row .top{display:flex;justify-content:space-between;color:var(--muted);margin-bottom:6px;font-weight:600}
+  .bar-row .top b{color:var(--ink)}
+  .track{height:10px;border-radius:99px;background:var(--bg-soft);overflow:hidden}
+  .fill{height:100%;border-radius:99px;background:var(--grad);transition:width .7s ease}
+
+  .grid>*,.row2>*{min-width:0}
+  .scroll{overflow-x:auto;max-width:100%}
   table{width:100%;border-collapse:collapse;font-size:13.5px}
-  th,td{padding:9px 8px;text-align:left;border-bottom:1px solid rgba(255,255,255,.07)}
-  th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.06em}
-  .badge{padding:3px 10px;border-radius:999px;font-size:12px;font-weight:750}
-  .High{background:rgba(255,100,115,.17);color:#ff97a2}.Medium{background:rgba(255,180,84,.16);color:#ffcb8a}
-  .Low{background:rgba(61,220,151,.15);color:#7debbe}
-  .row2{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:18px}
-  @media(max-width:900px){.row2{grid-template-columns:1fr}}
-  .upload{border:1.6px dashed rgba(255,255,255,.22);border-radius:16px;padding:22px;text-align:center;color:var(--muted)}
-  .upload input{margin:13px auto 0;display:block;color:var(--muted);max-width:100%}
+  th,td{padding:10px 8px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+  th{color:var(--violet-dark);font-weight:800;font-size:11.5px;text-transform:uppercase;letter-spacing:.6px}
+  [data-theme="dark"] th{color:#c4b5fd}
+  tbody tr{transition:background .15s}
+  tbody tr:hover{background:var(--bg-soft)}
+  .badge{padding:3px 11px;border-radius:999px;font-size:12px;font-weight:800}
+  .High{background:var(--red-soft);color:var(--red)}
+  .Medium{background:var(--amber-soft);color:var(--amber)}
+  .Low{background:var(--green-soft);color:var(--green)}
+  [data-theme="dark"] .High{color:#fda4af}[data-theme="dark"] .Medium{color:#fcd34d}[data-theme="dark"] .Low{color:#6ee7b7}
+
+  .upload{border:1.8px dashed var(--line);border-radius:16px;padding:24px 18px;text-align:center;
+    color:var(--muted);background:var(--bg);transition:border-color .18s}
+  .upload:hover{border-color:var(--violet)}
+  .upload svg{width:34px;height:34px;color:var(--violet);margin-bottom:8px}
+  .upload b{color:var(--ink);display:block;font-size:15px;margin-bottom:3px}
+  .upload input{margin:14px auto 0;display:block;color:var(--muted);max-width:100%;font-size:13.5px}
   .links{display:flex;flex-wrap:wrap;gap:9px;margin-top:15px}
-  .links a{color:var(--accent);text-decoration:none;font-size:13.5px;border:1px solid var(--line);
-    padding:8px 13px;border-radius:999px;background:rgba(255,255,255,.05)}
-  .msg{margin-top:14px;font-size:14px;line-height:1.55}
-  .err{color:#ff97a2}.ok{color:#7debbe}
-  .scroll{overflow-x:auto}
-  footer{color:var(--muted);text-align:center;margin-top:34px;font-size:13.5px;line-height:1.7}
+  .links a{color:var(--violet-dark);text-decoration:none;font-size:13.5px;font-weight:700;
+    border:1px solid var(--line);padding:8px 14px;border-radius:999px;background:var(--bg-soft);transition:.18s}
+  .links a:hover{border-color:var(--violet);transform:translateY(-1px)}
+  [data-theme="dark"] .links a{color:#c4b5fd}
+  .msg{margin-top:14px;font-size:14px;line-height:1.55;font-weight:600}
+  .err{color:var(--red)}.ok{color:var(--green)}
+  [data-theme="dark"] .err{color:#fda4af}[data-theme="dark"] .ok{color:#6ee7b7}
+
+  footer{color:var(--muted);text-align:center;padding:36px 0 44px;font-size:13.5px;line-height:1.8}
+  footer b{color:var(--ink)}
+
+  @media(max-width:960px){
+    .hero{grid-template-columns:1fr;padding-top:30px}
+    .stats{grid-template-columns:repeat(2,1fr)}
+    .grid,.row2{grid-template-columns:1fr}
+  }
+  @media(max-width:560px){
+    .fields{grid-template-columns:1fr}
+    .stats{grid-template-columns:1fr 1fr;gap:12px}
+    .stat{padding:14px;gap:10px}
+    .stat strong{font-size:20px}
+    .chip-tech{display:none}
+    .card{padding:20px 16px}
+    .gauge-num{font-size:46px}
+  }
 </style>
 </head>
 <body>
-<div class="aurora"></div>
+
+<div class="topbar">
+  <div class="wrap topbar-in">
+    <a class="brand" href="#">
+      <img src="/static/favicon.svg" alt="ChurnGuard logo">
+      <span><b>ChurnGuard</b><span>Customer churn predictor</span></span>
+    </a>
+    <div class="top-actions">
+      <span class="chip-tech">Flask · scikit-learn · SQLite</span>
+      <button class="theme-btn" id="themeBtn" aria-label="Toggle dark mode">
+        <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/></svg>
+        <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+      </button>
+    </div>
+  </div>
+</div>
+
 <div class="wrap">
-  <header>
-    <div class="brand">
-      <div class="logo">🛡️</div>
-      <div>
-        <h1>Churn<span>Guard</span></h1>
-        <p class="tag">Spot the customers who are about to leave — before they cancel. Score one customer, or upload a whole list.</p>
+  <section class="hero">
+    <div>
+      <span class="eyebrow"><i></i>Machine learning · Retention</span>
+      <h1>Keep the customers <span class="grad">you already won.</span></h1>
+      <p class="lead">ChurnGuard spots the customers who are about to leave, before they cancel. Score one account for a clear risk band with plain-language reasons, or upload a whole list and call the riskiest first.</p>
+      <div class="hero-cta">
+        <a class="btn btn-primary" href="#score">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6z"/><path d="M8.5 12h2l1.2-2.6 1.8 4.4 1-1.8h1"/></svg>
+          Score a customer
+        </a>
+        <a class="btn btn-ghost" href="#batch">Score a whole list</a>
+      </div>
+      <div class="trust">
+        <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>Live model · <b id="modelName">training…</b></span>
+        <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>Reasons in plain language</span>
+        <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>Batch CSV ranking</span>
       </div>
     </div>
-    <div class="pill">Live model · <b id="modelName">training…</b></div>
-  </header>
 
-  <section class="stats">
-    <div class="stat"><small>ROC-AUC</small><strong id="sAuc">—</strong><em>ranking quality</em></div>
-    <div class="stat"><small>Accuracy</small><strong id="sAcc">—</strong><em>on held-out customers</em></div>
-    <div class="stat"><small>Training customers</small><strong id="sRows">—</strong><em id="sChurn">—</em></div>
-    <div class="stat"><small>Predictions made</small><strong id="sPred">0</strong><em id="sHigh">0 high risk</em></div>
+    <div class="radar-card" aria-hidden="true">
+      <div class="radar-head"><b>Retention radar</b><span><i></i>Example customers</span></div>
+      <div class="radar-stage">
+        <div class="cust">
+          <div class="avatar av-high">H</div>
+          <div class="who"><b>Month-to-month · 3 months in</b><small>High bill · 6 support tickets · unhappy</small></div>
+          <div class="score"><b>99.6%</b><small class="s-high">High risk</small></div>
+        </div>
+        <div class="cust">
+          <div class="avatar av-med">W</div>
+          <div class="who"><b>Month-to-month · 20 months in</b><small>Mid bill · 2 support tickets · neutral</small></div>
+          <div class="score"><b>46.3%</b><small class="s-med">Watch list</small></div>
+        </div>
+        <div class="cust">
+          <div class="avatar av-low">L</div>
+          <div class="who"><b>Two-year contract · 58 months in</b><small>Fair bill · no tickets · delighted</small></div>
+          <div class="score"><b>0.3%</b><small class="s-low">Loyal</small></div>
+        </div>
+      </div>
+      <div class="radar-foot"><span>Call the <b>riskiest first</b></span><span>Every score explained</span></div>
+    </div>
   </section>
 
-  <div class="grid">
+  <section class="stats">
+    <div class="stat">
+      <div class="ic ic-violet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M4 19V9M10 19V5M16 19v-8M22 19H2"/></svg></div>
+      <div><small>ROC-AUC</small><strong id="sAuc">—</strong><em>ranking quality</em></div>
+    </div>
+    <div class="stat">
+      <div class="ic ic-coral"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg></div>
+      <div><small>Accuracy</small><strong id="sAcc">—</strong><em>on held-out customers</em></div>
+    </div>
+    <div class="stat">
+      <div class="ic ic-fuchsia"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg></div>
+      <div><small>Training customers</small><strong id="sRows">—</strong><em id="sChurn">—</em></div>
+    </div>
+    <div class="stat">
+      <div class="ic ic-green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg></div>
+      <div><small>Predictions made</small><strong id="sPred">0</strong><em id="sHigh">0 high risk</em></div>
+    </div>
+  </section>
+
+  <div class="grid" id="score">
     <section class="card">
-      <h2>Score a customer</h2>
+      <h2><span class="hic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M4 8h10M18 8h2M4 16h4M12 16h8"/><circle cx="16" cy="8" r="2.2"/><circle cx="10" cy="16" r="2.2"/></svg></span>Score a customer</h2>
       <p class="sub">Move the sliders to match a real account, or start from an example.</p>
       <div class="samples" id="samples"></div>
       <form id="form">
@@ -139,28 +328,34 @@
           <label>Internet service
             <select name="internet_service"><option>Fiber</option><option>DSL</option><option>Mobile only</option></select></label>
         </div>
-        <button class="cta" id="predictBtn" type="submit">Predict churn risk</button>
+        <button class="btn btn-primary btn-block cta" id="predictBtn" type="submit">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6z"/><path d="M8.5 12h2l1.2-2.6 1.8 4.4 1-1.8h1"/></svg>
+          Predict churn risk
+        </button>
       </form>
       <p class="msg err" id="formError"></p>
     </section>
 
     <section class="card">
-      <h2>Risk result</h2>
+      <h2><span class="hic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M5 19a9 9 0 1 1 14 0"/><path d="M12 14l4-4"/><circle cx="12" cy="14" r="1.4" fill="currentColor"/></svg></span>Risk result</h2>
       <p class="sub">The probability this customer cancels soon, with the reasons behind it.</p>
       <div id="result">
-        <div class="empty">No prediction yet.<br>Try the <b>high-risk example</b> on the left to see the gauge light up.</div>
+        <div class="empty">
+          <svg viewBox="0 0 200 118"><path d="M20 105 A80 80 0 0 1 180 105" fill="none" stroke="var(--line)" stroke-width="17" stroke-linecap="round"/><path d="M20 105 A80 80 0 0 1 74 38" fill="none" stroke="url(#eg)" stroke-width="17" stroke-linecap="round"/><defs><linearGradient id="eg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#34d399"/><stop offset="1" stop-color="#f59e0b"/></linearGradient></defs></svg>
+          No prediction yet.<br>Try the <b>high-risk example</b> to see the gauge light up.
+        </div>
       </div>
     </section>
   </div>
 
   <div class="row2">
     <section class="card">
-      <h2>What drives churn?</h2>
+      <h2><span class="hic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><path d="M4 19V9M10 19V5M16 19v-8M22 19H2"/></svg></span>What drives churn?</h2>
       <p class="sub">Strongest signals the model learned from the training customers.</p>
       <div class="bars" id="importance"></div>
     </section>
     <section class="card">
-      <h2>Model scoreboard</h2>
+      <h2><span class="hic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4a2 2 0 0 0 2 4h1M17 6h3a2 2 0 0 1-2 4h-1"/></svg></span>Model scoreboard</h2>
       <p class="sub">Two models were trained. The stronger one serves every prediction above.</p>
       <div class="scroll"><table>
         <thead><tr><th>Model</th><th>Accuracy</th><th>Precision</th><th>Recall</th><th>F1</th><th>ROC-AUC</th></tr></thead>
@@ -170,24 +365,26 @@
     </section>
   </div>
 
-  <div class="row2">
+  <div class="row2" id="batch">
     <section class="card">
-      <h2>Score a whole list</h2>
+      <h2><span class="hic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 20h16"/></svg></span>Score a whole list</h2>
       <p class="sub">Upload a CSV of customers. The riskiest accounts come first, ready for retention calls.</p>
       <div class="upload">
-        Drop your customer CSV here
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 15h6M9 11h2"/></svg>
+        <b>Drop your customer CSV here</b>
+        Same columns as the sample file below.
         <input type="file" id="csvFile" accept=".csv">
       </div>
-      <button class="cta" id="batchBtn" type="button">Score CSV list</button>
+      <button class="btn btn-primary btn-block cta" id="batchBtn" type="button">Score CSV list</button>
       <div class="links">
-        <a href="/api/sample.csv">⬇ Sample CSV</a>
-        <a href="/api/history.csv">⬇ Prediction history CSV</a>
+        <a href="/api/sample.csv">↓ Sample CSV</a>
+        <a href="/api/history.csv">↓ Prediction history CSV</a>
       </div>
       <p class="msg" id="batchMsg"></p>
       <div class="scroll" id="batchOut"></div>
     </section>
     <section class="card">
-      <h2>Recent predictions</h2>
+      <h2><span class="hic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5M12 8v4l3 2"/></svg></span>Recent predictions</h2>
       <p class="sub">Saved automatically to SQLite every time you score a customer.</p>
       <div class="scroll"><table>
         <thead><tr><th>When</th><th>Tenure</th><th>Bill</th><th>Contract</th><th>Risk</th><th>Chance</th></tr></thead>
@@ -196,15 +393,23 @@
     </section>
   </div>
 
-  <footer>Built by Ashna Irfan · BS Artificial Intelligence, Green International University Lahore<br>
+  <footer><b>Built by Ashna Irfan</b> · BS Artificial Intelligence, Green International University Lahore<br>
   Flask + scikit-learn · Logistic Regression vs Random Forest · SQLite history</footer>
 </div>
 
 <script>
 const $ = s => document.querySelector(s);
 const pct = v => (v * 100).toFixed(1) + "%";
-const RISK_COLOR = {High:"#ff6473", Medium:"#ffb454", Low:"#3ddc97"};
+const RISK_COLOR = {High:"#e11d48", Medium:"#d97706", Low:"#059669"};
 let samples = {};
+
+const savedTheme = localStorage.getItem("churnguard-theme");
+if (savedTheme) document.documentElement.dataset.theme = savedTheme;
+$("#themeBtn").addEventListener("click", () => {
+  const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+  document.documentElement.dataset.theme = next;
+  localStorage.setItem("churnguard-theme", next);
+});
 
 function syncLabels(){
   document.querySelectorAll("input[type=range]").forEach(r => {
@@ -236,13 +441,13 @@ function showResult(r){
   const p = r.churn_probability, color = RISK_COLOR[r.risk];
   const arc = 251.3, filled = arc * p;
   const drivers = [
-    ...r.drivers.risk.map(d => ({...d, c:"#ff6473"})),
-    ...r.drivers.protective.map(d => ({...d, c:"#3ddc97"})),
+    ...r.drivers.risk.map(d => ({...d, c:"#e11d48", icon:"!"})),
+    ...r.drivers.protective.map(d => ({...d, c:"#059669", icon:"✓"})),
   ];
   $("#result").innerHTML = `
     <div class="gauge-box">
       <svg width="230" height="140" viewBox="0 0 200 118">
-        <path d="M20 105 A80 80 0 0 1 180 105" fill="none" stroke="rgba(255,255,255,.10)"
+        <path d="M20 105 A80 80 0 0 1 180 105" fill="none" stroke="var(--line)"
               stroke-width="17" stroke-linecap="round"/>
         <path d="M20 105 A80 80 0 0 1 180 105" fill="none" stroke="${color}"
               stroke-width="17" stroke-linecap="round"
@@ -250,19 +455,19 @@ function showResult(r){
       </svg>
       <div class="gauge-num" style="color:${color}">${pct(p)}</div>
       <div class="risk-label" style="color:${color}">${r.risk} churn risk</div>
-      <div class="action">💡 ${r.action}</div>
+      <div class="action"><b>Recommended action:</b> ${r.action}</div>
     </div>
     <div class="drivers">
       ${drivers.length ? drivers.map(d => `
-        <div class="driver"><div class="dot" style="background:${d.c}"></div>
+        <div class="driver"><div class="dic" style="background:${d.c}">${d.icon}</div>
         <div><b>${d.title}</b> <span>— ${d.detail}</span></div></div>`).join("")
-        : '<div class="driver"><div class="dot" style="background:#38e1c6"></div><div>No strong warning signs on this account.</div></div>'}
+        : '<div class="driver"><div class="dic" style="background:#7c3aed">✓</div><div>No strong warning signs on this account.</div></div>'}
     </div>`;
 }
 
 async function predict(){
   $("#formError").textContent = "";
-  const btn = $("#predictBtn"); btn.disabled = true; btn.textContent = "Scoring…";
+  const btn = $("#predictBtn"); btn.disabled = true;
   try{
     const res = await fetch("/api/predict", {method:"POST",
       headers:{"Content-Type":"application/json"}, body:JSON.stringify(formData())});
@@ -271,7 +476,7 @@ async function predict(){
     showResult(data);
     loadSummary(); loadHistory();
   }catch(e){ $("#formError").textContent = e.message; }
-  btn.disabled = false; btn.textContent = "Predict churn risk";
+  btn.disabled = false;
 }
 $("#form").addEventListener("submit", e => { e.preventDefault(); predict(); });
 
